@@ -272,7 +272,7 @@ window.MIX_PROVIDERS = [
     "baseUrl": "https://generativelanguage.googleapis.com/v1beta/",
     "local": false,
     "apiFormat": "gemini",
-    "defaultModel": "gemini-2.5-flash",
+    "defaultModel": "gemini-3.5-flash-lite",
     "credentialEnv": "GEMINI_API_KEY"
   },
   {
@@ -656,79 +656,4 @@ window.MIX_PROVIDERS = [
     "baseUrl": "https://api.atlascloud.ai/v1",
     "local": false,
     "apiFormat": "openai",
-    "defaultModel": "",
-    "credentialEnv": "ATLASCLOUD_API_KEY"
-  },
-  {
-    "id": "xkiro",
-    "name": "xKiro",
-    "websiteUrl": "https://xkiro.com/",
-    "credentialUrl": "https://xkiro.com/dashboard/api/keys",
-    "logo": "xkiro.png",
-    "baseUrl": "https://api.xkiro.com/v1",
-    "local": false,
-    "apiFormat": "openai",
-    "defaultModel": "",
-    "credentialEnv": "XKIRO_API_KEY"
-  },
-  {
-    "id": "opper",
-    "name": "Opper",
-    "websiteUrl": "https://opper.ai/",
-    "credentialUrl": "https://platform.opper.ai/",
-    "logo": "opper.svg",
-    "baseUrl": "https://api.opper.ai/v3/compat",
-    "local": false,
-    "apiFormat": "openai",
-    "defaultModel": "",
-    "credentialEnv": "OPPER_API_KEY"
-  },
-  {
-    "id": "ollama_cloud",
-    "name": "Ollama Cloud",
-    "websiteUrl": "https://ollama.com/",
-    "credentialUrl": "https://ollama.com/settings/keys",
-    "logo": "ollama.svg",
-    "baseUrl": "https://ollama.com/v1",
-    "local": false,
-    "apiFormat": "openai",
-    "defaultModel": "",
-    "credentialEnv": "OLLAMA_API_KEY"
-  },
-  {
-    "id": "lmstudio",
-    "name": "LM Studio",
-    "websiteUrl": "https://lmstudio.ai/",
-    "credentialUrl": "",
-    "logo": "lmstudio.svg",
-    "baseUrl": "http://localhost:1234/v1",
-    "local": true,
-    "apiFormat": "openai",
-    "defaultModel": "local-model",
-    "credentialEnv": ""
-  },
-  {
-    "id": "llamacpp",
-    "name": "LLaMA.cpp",
-    "websiteUrl": "https://github.com/ggml-org/llama.cpp",
-    "credentialUrl": "",
-    "logo": "llamacpp.svg",
-    "baseUrl": "http://localhost:8080/v1",
-    "local": true,
-    "apiFormat": "openai",
-    "defaultModel": "local-model",
-    "credentialEnv": ""
-  },
-  {
-    "id": "ollama",
-    "name": "Ollama",
-    "websiteUrl": "https://ollama.com/",
-    "credentialUrl": "",
-    "logo": "ollama.svg",
-    "baseUrl": "http://localhost:11434/v1",
-    "local": true,
-    "apiFormat": "openai",
-    "defaultModel": "qwen2.5-coder:7b",
-    "credentialEnv": ""
-  }
-];
+    "defaultMo
