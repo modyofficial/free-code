@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080b12" />
+  <title>Mix Free Code</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand-row">
+        <img class="brand-logo" src="mix-logo.png" alt="Mix Free Code" />
+        <div class="brand-meta">
+          <div class="brand-name">Mix Free Code</div>
+          <div class="brand-sub" id="statusSub">v1.0.0 · 61 providers</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="langToggleBtn" class="icon-pill" type="button" title="Language">EN</button>
+        <button id="modeBadgeBtn" class="mode-pill" type="button">Direct</button>
+      </div>
+    </header>
+
+    <!-- Main Scroll Area -->
+    <main class="main-content">
+
+      <!-- VIEW 1: PROVIDERS -->
+      <section id="view-providers" class="view active">
+        <div class="stats-strip">
+          <div class="stat-chip">
+            <span class="stat-dot green"></span>
+            <span id="statConfigured">0</span>
+            <span data-i18n="configured">مُفعّل</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-dot orange"></span>
+            <span id="statTotal">61</span>
+            <span data-i18n="providers_label">مزوّد</span>
+          </div>
+          <button id="addCustomProviderBtn" class="add-chip" type="button">+ <span data-i18n="custom">مخصص</span></button>
+        </div>
+
+        <div class="search-wrap">
+          <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="providerSearch" type="search" data-i18n-placeholder="search_providers" placeholder="ابحث عن مزوّد (NVIDIA, Groq, DeepSeek...)" />
+        </div>
+
+        <div class="filter-tabs" id="providerFilters">
+          <button class="filter-btn active" data-filter="all" type="button" data-i18n="filter_all">الكل</button>
+          <button class="filter-btn" data-filter="configured" type="button" data-i18n="filter_configured">المُفعّل</button>
+          <button class="filter-btn" data-filter="cloud" type="button" data-i18n="filter_cloud">سحابي</button>
+          <button class="filter-btn" data-filter="local" type="button" data-i18n="filter_local">محلي</button>
+        </div>
+
+        <div id="providerList" class="provider-grid"></div>
+      </section>
+
+      <!-- VIEW 2: MODEL CONFIG -->
+      <section id="view-models" class="view" hidden>
+        <div class="panel-card">
+          <h2 class="panel-title" data-i18n="routing_title">توجيه الموديلات (Model Routing)</h2>
+          <p class="panel-desc" data-i18n="routing_desc">اختر الموديل الافتراضي وموديلات الفئات مع دعم التحويل التلقائي (Fallback) لو مزود وصل للحد أو توقف.</p>
+
+          <div class="field-group">
+            <label data-i18n="default_model">الموديل الأساسي (Default)</label>
+            <select id="defaultModelSelect" class="input-ctrl"></select>
+          </div>
+          <div class="field-group">
+            <label>Opus / Strong</label>
+            <select id="opusModelSelect" class="input-ctrl"></select>
+          </div>
+          <div class="field-group">
+            <label>Sonnet / Balanced</label>
+            <select id="sonnetModelSelect" class="input-ctrl"></select>
+          </div>
+          <div class="field-group">
+            <label>Haiku / Fast</label>
+            <select id="haikuModelSelect" class="input-ctrl"></select>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head-row">
+            <div>
+              <h2 class="panel-title" data-i18n="fallback_title">سلسلة البدائل (Fallback Chain)</h2>
+              <p class="panel-desc" data-i18n="fallback_desc">عند حدوث خطأ 429 أو 5xx يتم الانتقال تلقائياً للموديل التالي.</p>
+            </div>
+            <button id="addFallbackBtn" class="btn-secondary btn-sm" type="button">+ <span data-i18n="add">إضافة</span></button>
+          </div>
+          <div id="fallbackList" class="fallback-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title" data-i18n="gen_params">إعدادات التوليد</h2>
+          <div class="field-group">
+            <label>System Prompt</label>
+            <textarea id="systemPromptInput" class="input-ctrl" rows="3" placeholder="You are Mix Free Code, an expert AI coding assistant..."></textarea>
+          </div>
+          <div class="row-2">
+            <div class="field-group">
+              <label>Temperature (<span id="tempVal">0.4</span>)</label>
+              <input id="tempInput" type="range" min="0" max="1.5" step="0.05" value="0.4" />
+            </div>
+            <div class="field-group">
+              <label>Max Tokens</label>
+              <input id="maxTokensInput" type="number" class="input-ctrl" min="128" max="65536" step="128" value="4096" />
+            </div>
+          </div>
+          <button id="saveModelConfigBtn" class="btn-primary full-w" type="button" data-i18n="save_apply">حفظ وتطبيق</button>
+        </div>
+      </section>
+
+      <!-- VIEW 3: CODE SESSIONS (CHAT) -->
+      <section id="view-chat" class="view view-chat" hidden>
+        <div class="chat-toolbar">
+          <button id="openSessionsBtn" class="session-btn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span id="currentSessionName">جلسة جديدة</span>
+          </button>
+          <button id="chatModelPill" class="model-pill" type="button">اختر موديل</button>
+          <button id="newSessionBtn" class="icon-btn" type="button" title="New Session">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+
+        <div id="chatMessages" class="chat-messages"></div>
+
+        <div id="chatAttachmentBar" class="attachment-bar" hidden></div>
+
+        <div class="chat-composer">
+          <input id="fileAttachInput" type="file" accept=".txt,.md,.js,.ts,.py,.kt,.java,.html,.css,.json,.xml,.yml,.yaml,.sh,.sql,.c,.cpp,.h,.rs,.go,.csv" hidden />
+          <button id="attachBtn" class="composer-icon" type="button" title="Attach code file">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <textarea id="chatInput" rows="1" data-i18n-placeholder="chat_placeholder" placeholder="اكتب رسالتك أو الكود..."></textarea>
+          <button id="sendBtn" class="send-btn" type="button" title="Send">
+            <svg id="sendIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+            <svg id="stopIcon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" hidden><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 4: PROXY SERVER -->
+      <section id="view-server" class="view" hidden>
+        <div class="panel-card">
+          <h2 class="panel-title" data-i18n="proxy_title">وضع سيرفر FCC (Proxy Mode)</h2>
+          <p class="panel-desc" data-i18n="proxy_desc">اربط التطبيق بسيرفر Mix Free Code / Free Claude Code الشغال على الكمبيوتر أو VPS للتحكم الكامل واستخدام كل الـ61 مزود عن بُعد.</p>
+
+          <div class="toggle-row">
+            <div>
+              <strong data-i18n="use_proxy">استخدام السيرفر في الشات</strong>
+              <p class="tiny-muted" data-i18n="use_proxy_sub">توجيه الطلبات عبر /v1/chat/completions الخاص بالسيرفر</p>
+            </div>
+            <label class="switch">
+              <input id="useProxyToggle" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="field-group">
+            <label data-i18n="server_url">عنوان السيرفر (URL)</label>
+            <input id="proxyUrlInput" type="url" class="input-ctrl ltr" placeholder="http://192.168.1.10:8082" />
+          </div>
+          <div class="field-group">
+            <label>Bearer Token (<span data-i18n="optional">اختياري</span>)</label>
+            <input id="proxyTokenInput" type="password" class="input-ctrl ltr" placeholder="fcc-..." />
+          </div>
+
+          <div class="btn-row">
+            <button id="testProxyBtn" class="btn-secondary" type="button" data-i18n="test_conn">فحص الاتصال</button>
+            <button id="saveProxyBtn" class="btn-primary" type="button" data-i18n="save">حفظ</button>
+          </div>
+          <div id="proxyStatusBox" class="status-box" hidden></div>
+          <button id="openAdminBrowserBtn" class="btn-secondary full-w" type="button" style="margin-top:10px" data-i18n="open_live_admin">فتح لوحة الأدمن المباشرة للسيرفر</button>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title" data-i18n="cli_title">أوامر التشغيل السريعة (CLI)</h2>
+          <p class="panel-desc" data-i18n="cli_desc">اضغط لنسخ الأمر وتشغيله على جهازك:</p>
+          <div class="cmd-grid" id="cliCommandsGrid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: SETTINGS -->
+      <section id="view-settings" class="view" hidden>
+        <div class="panel-card hero-about">
+          <img src="mix-logo.png" alt="Mix" class="about-logo" />
+          <h2>Mix Free Code</h2>
+          <p class="tiny-muted">v1.0.0 · Android Standalone Edition</p>
+          <p class="about-desc" data-i18n="about_desc">نسخة تطبيق أندرويد كاملة من Free Claude Code بهوية Mix — تدعم الـ61 مزوّد AI بنفس السيرفرات، مفاتيح متعددة مع Fallback تلقائي، وشات برمجي مباشر بدون قيود CORS.</p>
+          <div class="credit-row">
+            <span>Developed &amp; Branded by </span>
+            <a id="devCreditLink" href="https://www.facebook.com/share/1AH62sDVk5/">Mohamed Hasan</a>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title" data-i18n="backup_title">النسخ الاحتياطي والبيانات</h2>
+          <div class="btn-row">
+            <button id="exportBackupBtn" class="btn-secondary" type="button" data-i18n="export_json">تصدير الإعدادات</button>
+            <button id="importBackupBtn" class="btn-secondary" type="button" data-i18n="import_json">استيراد نسخة</button>
+          </div>
+          <input id="importFileInput" type="file" accept=".json" hidden />
+          <button id="clearDataBtn" class="btn-danger full-w" type="button" style="margin-top:12px" data-i18n="clear_all">مسح جميع البيانات والمفاتيح</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-view="providers" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span data-i18n="nav_providers">المزودين</span>
+      </button>
+      <button class="nav-item" data-view="models" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        <span data-i18n="nav_models">الموديلات</span>
+      </button>
+      <button class="nav-item" data-view="chat" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span data-i18n="nav_chat">الشات</span>
+      </button>
+      <button class="nav-item" data-view="server" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><circle cx="6" cy="7" r="1"/><circle cx="6" cy="17" r="1"/></svg>
+        <span data-i18n="nav_server">السيرفر</span>
+      </button>
+      <button class="nav-item" data-view="settings" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span data-i18n="nav_settings">الإعدادات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Provider Config Sheet Modal -->
+  <div id="providerModal" class="modal-backdrop" hidden>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="modal-brand">
+          <img id="pmLogo" src="" alt="" />
+          <div>
+            <h3 id="pmName">Provider</h3>
+            <span id="pmFormat" class="badge">OpenAI</span>
+          </div>
+        </div>
+        <button id="pmClose" class="close-btn" type="button">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field-group">
+          <label data-i18n="base_url">رابط السيرفر (Base URL)</label>
+          <input id="pmBaseUrl" type="url" class="input-ctrl ltr" placeholder="https://..." />
+        </div>
+
+        <div class="field-group">
+          <div class="label-row">
+            <label data-i18n="api_keys_label">مفاتيح API (مفتاح بكل سطر للـ Fallback)</label>
+            <button id="pmGetKeyBtn" class="link-btn" type="button" data-i18n="get_key">احصل على مفتاح ↗</button>
+          </div>
+          <textarea id="pmKeys" class="input-ctrl ltr mono" rows="3" placeholder="sk-...&#10;sk-backup-..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <div class="label-row">
+            <label data-i18n="selected_model">الموديل الافتراضي</label>
+            <button id="pmFetchModelsBtn" class="link-btn" type="button" data-i18n="fetch_models">جلب الموديلات ↻</button>
+          </div>
+          <input id="pmModel" type="text" class="input-ctrl ltr mono" list="pmModelsDatalist" placeholder="model-id" />
+          <datalist id="pmModelsDatalist"></datalist>
+          <div id="pmModelsChips" class="model-chips"></div>
+        </div>
+
+        <div id="pmStatus" class="status-box" hidden></div>
+
+        <div class="btn-row">
+          <button id="pmTestBtn" class="btn-secondary" type="button" data-i18n="test_conn">فحص الاتصال</button>
+          <button id="pmSaveBtn" class="btn-primary" type="button" data-i18n="save">حفظ</button>
+        </div>
+        <button id="pmDeleteBtn" class="btn-danger full-w" type="button" style="margin-top:10px" hidden data-i18n="delete_custom">حذف المزود المخصص</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Provider Modal -->
+  <div id="customProviderModal" class="modal-backdrop" hidden>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 data-i18n="add_custom_provider">إضافة مزود مخصص (OpenAI-Compatible)</h3>
+        <button id="cpClose" class="close-btn" type="button">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label data-i18n="provider_name">الاسم</label>
+          <input id="cpName" type="text" class="input-ctrl" placeholder="My Server" />
+        </div>
+        <div class="field-group">
+          <label>Base URL</label>
+          <input id="cpBaseUrl" type="url" class="input-ctrl ltr" placeholder="https://api.example.com/v1" />
+        </div>
+        <div class="field-group">
+          <label>API Format</label>
+          <select id="cpFormat" class="input-ctrl">
+            <option value="openai">OpenAI Chat Completions</option>
+            <option value="anthropic">Anthropic Messages</option>
+            <option value="gemini">Gemini generateContent</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>API Key (<span data-i18n="optional">اختياري</span>)</label>
+          <input id="cpKey" type="text" class="input-ctrl ltr mono" placeholder="sk-..." />
+        </div>
+        <div class="field-group">
+          <label>Default Model</label>
+          <input id="cpModel" type="text" class="input-ctrl ltr mono" placeholder="llama-3.3-70b" />
+        </div>
+        <button id="cpSaveBtn" class="btn-primary full-w" type="button" data-i18n="save">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sessions Drawer Modal -->
+  <div id="sessionsModal" class="modal-backdrop" hidden>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 data-i18n="sessions_title">جلسات الشات والكود</h3>
+        <button id="smClose" class="close-btn" type="button">×</button>
+      </div>
+      <div class="modal-body">
+        <button id="smNewBtn" class="btn-primary full-w" type="button" style="margin-bottom:12px">+ <span data-i18n="new_session">جلسة جديدة</span></button>
+        <div id="sessionsList" class="sessions-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="providers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
