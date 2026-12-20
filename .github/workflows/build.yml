@@ -28,3 +28,24 @@ jobs:
 
       - name: Verify Expo Configuration
         run: npx expo-doctor || true
+
+      - name: Setup EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build APK (EAS)
+        run: eas build --platform android --profile preview --non-interactive --local
+
+      - name: Find and Move APK
+        run: |
+          mkdir -p output
+          find . -name "*.apk" -exec cp {} output/ \;
+          ls -la output/
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mix-free-code-apk
+          path: output/*.apk
