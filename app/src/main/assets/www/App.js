@@ -940,7 +940,11 @@
       bodyObj = {
         model: a.model,
         system: effectiveSystem || undefined,
+<<<<<<< HEAD:app/src/main/assets/www/app.js
         messages: anthMessages,
+=======
+        messages: history,
+>>>>>>> ff4ba287bae383e96e2233f338b1a92f9e72fdfe:app/src/main/assets/www/App.js
         max_tokens: Number(state.routing.maxTokens),
         temperature: Number(state.routing.temperature),
         stream: true,
@@ -1610,5 +1614,10 @@
   });
 
   // Init
+<<<<<<< HEAD:app/src/main/assets/www/app.js
   try { applyLang(); } catch (e) { console.error(e); showToast('Init error: ' + (e.message || e)); }
 })();
+=======
+  applyLang();
+})();
+>>>>>>> ff4ba287bae383e96e2233f338b1a92f9e72fdfe:app/src/main/assets/www/App.js

@@ -997,6 +997,7 @@ input:checked + .slider::before { transform: translateX(20px); }
   display: flex;
   flex-direction: column;
   align-items: center;
+<<<<<<< HEAD
   justify-content: center;
   gap: 4px;
   padding: 16px 10px;
@@ -1063,3 +1064,6 @@ input:checked + .slider::before { transform: translateX(20px); }
   font-size: 13px;
   resize: vertical;
 }
+=======
+  
+>>>>>>> ff4ba287bae383e96e2233f338b1a92f9e72fdfe
