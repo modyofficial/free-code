@@ -14,6 +14,12 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -33,15 +39,16 @@ jobs:
         uses: expo/expo-github-action@v8
         with:
           eas-version: latest
+          packager: npm
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Build APK (EAS)
-        run: eas build --platform android --profile preview --non-interactive --local
+      - name: Build APK (EAS Local)
+        run: npx eas-cli build --platform android --profile preview --non-interactive --local
 
-      - name: Find and Move APK
+      - name: Find and Collect APK
         run: |
           mkdir -p output
-          find . -name "*.apk" -exec cp {} output/ \;
+          find . -maxdepth 3 -name "*.apk" -exec cp {} output/ \;
           ls -la output/
 
       - name: Upload APK Artifact
