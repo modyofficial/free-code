@@ -402,7 +402,7 @@
     document.getElementById("statTotal").textContent = total;
     document.getElementById("statusSub").textContent = state.proxy.enabled
       ? `Proxy Mode · ${state.proxy.url}`
-      : `v1.0.0 · ${active}/${total} ${state.lang === "ar" ? "مُفعّل" : "active"}`;
+      : `v2.0.0 · ${active}/${total} ${state.lang === "ar" ? "مُفعّل" : "active"}`;
     badge.textContent = state.proxy.enabled ? "Proxy" : "Direct";
     badge.classList.toggle("proxy-on", Boolean(state.proxy.enabled));
   }
@@ -924,10 +924,23 @@
       url = `${a.baseUrl.replace(/\/+$/, "")}/messages`;
       headers["x-api-key"] = a.apiKey;
       headers["anthropic-version"] = "2023-06-01";
+      const anthMessages = rawHistory.map(m => {
+        if (m.role === "user" && Array.isArray(m.media) && m.media.some(x => x.kind === "image")) {
+          const parts = [];
+          for (const md of m.media) {
+            if (md.kind === "image" && md.base64 && md.mime) {
+              parts.push({ type: "image", source: { type: "base64", media_type: md.mime, data: md.base64 } });
+            }
+          }
+          parts.push({ type: "text", text: m.content || " " });
+          return { role: "user", content: parts };
+        }
+        return { role: m.role, content: m.content };
+      });
       bodyObj = {
         model: a.model,
         system: effectiveSystem || undefined,
-        messages: history,
+        messages: anthMessages,
         max_tokens: Number(state.routing.maxTokens),
         temperature: Number(state.routing.temperature),
         stream: true,
@@ -1597,5 +1610,5 @@
   });
 
   // Init
-  applyLang();
+  try { applyLang(); } catch (e) { console.error(e); showToast('Init error: ' + (e.message || e)); }
 })();
