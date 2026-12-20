@@ -958,3 +958,108 @@ input:checked + .slider::before { transform: translateX(20px); }
   z-index: 90;
   white-space: nowrap;
 }
+
+/* v2.0.0 Modes, Multimodal Attachments, Edit Bubble */
+.chat-modes-bar {
+  display: flex;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #0b0f18;
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.chat-modes-bar::-webkit-scrollbar { display: none; }
+.mode-tab {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mode-tab.active {
+  background: var(--accent-soft);
+  border-color: rgba(249,115,22,0.5);
+  color: #fdba74;
+}
+
+.attach-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.attach-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 16px 10px;
+  background: #090d16;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+}
+.attach-tile:active { border-color: var(--accent); background: var(--surface-2); }
+.attach-tile .at-ico { font-size: 24px; }
+.attach-wide { grid-column: span 2; }
+
+.attach-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+.msg-user-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 92%;
+}
+.msg-user-actions {
+  display: flex;
+  gap: 10px;
+  padding: 0 4px;
+}
+.msg-mini-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+.msg-mini-btn:active { color: var(--accent); }
+.msg-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.msg-thumbs img {
+  max-width: 140px;
+  max-height: 120px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  object-fit: cover;
+}
+.edit-box {
+  width: 100%;
+  min-width: 240px;
+  background: #090d16;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  resize: vertical;
+}

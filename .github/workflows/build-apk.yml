@@ -22,13 +22,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK 34 & Build Tools
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          SDK_BIN=$(which sdkmanager || find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager | head -n 1)
+          echo "Using sdkmanager: $SDK_BIN"
+          yes | "$SDK_BIN" --licenses > /dev/null 2>&1 || true
+          "$SDK_BIN" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -41,11 +40,11 @@ jobs:
       - name: Verify APK output
         run: |
           ls -lh app/build/outputs/apk/debug/
-          cp app/build/outputs/apk/debug/*.apk Mix-Free-Code-v1.0.0.apk
+          cp app/build/outputs/apk/debug/*.apk Mix-Free-Code-v2.0.0.apk
 
       - name: Upload Mix Free Code APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Mix-Free-Code-APK
-          path: Mix-Free-Code-v1.0.0.apk
+          path: Mix-Free-Code-v2.0.0.apk
           retention-days: 30

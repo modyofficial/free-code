@@ -6,6 +6,9 @@
 
   const I18N = {
     ar: {
+      direct_banner_title: "⚡ اتصال مباشر (بدون لابتوب أو سيرفر)",
+      direct_banner_desc: "اضغط على أي مزوّد مجاني وحط مفتاح API بتاعه — التطبيق بيتكلم مع سيرفرات المطورين مباشرة:",
+      proxy_optional_note: "✓ الوضع المباشر (Direct) شغّال افتراضياً — مش محتاج تفتح أي سيرفر على اللابتوب! الإعدادات تحت اختيارية فقط.",
       configured: "مُفعّل",
       providers_label: "مزوّد",
       custom: "مخصص",
@@ -65,6 +68,9 @@
       copy: "نسخ",
     },
     en: {
+      direct_banner_title: "⚡ Direct Mode (No PC / No Server Needed)",
+      direct_banner_desc: "Tap any free provider and paste your API key — connects straight to the developer servers:",
+      proxy_optional_note: "✓ Direct mode is active by default — no laptop server required! Settings below are strictly optional.",
       configured: "Active",
       providers_label: "providers",
       custom: "Custom",
@@ -195,6 +201,8 @@
   let editingProviderId = null;
   let activeStreamId = null;
   let attachments = [];
+  let chatMode = "chat";
+  let editingMsgIdx = -1;
 
   function saveState() {
     const str = JSON.stringify(state);
@@ -353,7 +361,7 @@
         const set = new Set();
         if (cfg.model) set.add(cfg.model);
         if (p.defaultModel) set.add(p.defaultModel);
-        for (const m of cfg.cachedModels.slice(0, 40)) set.add(m);
+        for (const m of cfg.cachedModels.slice(0, 120)) set.add(m);
         for (const m of set) {
           refs.push({ ref: `${p.id}/${m}`, label: `${p.name} · ${m}` });
         }
@@ -637,7 +645,30 @@
 
     wrap.innerHTML = s.messages.map((m, idx) => {
       if (m.role === "user") {
-        return `<div class="msg-bubble user">${escapeHtml(m.content)}</div>`;
+        const thumbs = (Array.isArray(m.media) && m.media.some(x => x.kind === "image"))
+          ? `<div class="msg-thumbs">${m.media.filter(x => x.kind === "image").map(x => `<img src="${x.dataUrl}" alt="" />`).join("")}</div>`
+          : "";
+        const badges = (Array.isArray(m.media) && m.media.some(x => x.kind !== "image"))
+          ? `<div style="margin-bottom:4px;font-size:11px;color:#fdba74;">${m.media.filter(x => x.kind !== "image").map(x => escapeHtml(x.name)).join(" · ")}</div>`
+          : "";
+        if (editingMsgIdx === idx) {
+          return `
+            <div class="msg-user-wrap">
+              <textarea id="editMsgArea" class="edit-box" rows="3">${escapeHtml(m.content)}</textarea>
+              <div class="msg-user-actions">
+                <button type="button" class="btn-primary btn-sm" data-save-edit="${idx}">حفظ وإرسال</button>
+                <button type="button" class="btn-secondary btn-sm" data-cancel-edit="1">إلغاء</button>
+              </div>
+            </div>`;
+        }
+        return `
+          <div class="msg-user-wrap">
+            <div class="msg-bubble user">${thumbs}${badges}${escapeHtml(m.content)}</div>
+            <div class="msg-user-actions">
+              <button type="button" class="msg-mini-btn" data-edit-idx="${idx}">✏️ تعديل</button>
+              <button type="button" class="msg-mini-btn" data-copy-idx="${idx}">${t("copy")}</button>
+            </div>
+          </div>`;
       }
       return `
         <div class="msg-bubble assistant" data-midx="${idx}">
@@ -654,6 +685,44 @@
   }
 
   function bindCopyButtons(container, session) {
+    container.querySelectorAll("[data-edit-idx]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        editingMsgIdx = Number(btn.dataset.editIdx);
+        renderChatMessages();
+        const ta = document.getElementById("editMsgArea");
+        if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      });
+    });
+    container.querySelectorAll("[data-cancel-edit]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        editingMsgIdx = -1;
+        renderChatMessages();
+      });
+    });
+    container.querySelectorAll("[data-save-edit]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.saveEdit);
+        const ta = document.getElementById("editMsgArea");
+        const newText = (ta ? ta.value : "").trim();
+        if (!newText) return;
+        session.messages[idx].content = newText;
+        session.messages = session.messages.slice(0, idx + 1);
+        editingMsgIdx = -1;
+        const attempts = buildAttemptQueue();
+        if (!attempts.length) {
+          saveState();
+          renderChatMessages();
+          showToast(t("no_model_alert"));
+          return;
+        }
+        const assistantMsg = { role: "assistant", content: "", model: attempts[0].label, streaming: true };
+        session.messages.push(assistantMsg);
+        saveState();
+        renderChatMessages();
+        setStreamingUI(true);
+        runAttempt(session, assistantMsg, attempts, 0);
+      });
+    });
     container.querySelectorAll("[data-copy-idx]").forEach(btn => {
       btn.addEventListener("click", () => {
         const msg = session.messages[Number(btn.dataset.copyIdx)];
@@ -749,9 +818,23 @@
     let text = input.value.trim();
     if (!text && !attachments.length) return;
 
+    let pendingMedia = [];
     if (attachments.length) {
-      const attachedBlock = attachments.map(a => `\n\n\`\`\`${a.name}\n${a.content}\n\`\`\``).join("");
-      text = (text || "Analyze these files:") + attachedBlock;
+      const textParts = [];
+      for (const a of attachments) {
+        if (a.kind === "image" || a.kind === "video" || a.kind === "pdf") {
+          pendingMedia.push({ kind: a.kind, name: a.name, mime: a.mime, base64: a.base64, dataUrl: a.dataUrl });
+        } else {
+          textParts.push(`\n\n\`\`\`${a.name}\n${a.content}\n\`\`\``);
+        }
+      }
+      if (textParts.length) {
+        text = (text || "Analyze these project files:") + textParts.join("");
+      } else if (!text && pendingMedia.length) {
+        text = chatMode === "video"
+          ? "Analyze this video and describe/edit suggestions:"
+          : "Analyze this image in detail:";
+      }
       attachments = [];
       renderAttachments();
     }
@@ -767,7 +850,9 @@
     if (session.messages.length === 0) {
       session.name = text.replace(/\s+/g, " ").slice(0, 26);
     }
-    session.messages.push({ role: "user", content: text });
+    const userMsg = { role: "user", content: text };
+    if (pendingMedia.length) userMsg.media = pendingMedia;
+    session.messages.push(userMsg);
     const assistantMsg = { role: "assistant", content: "", model: attempts[0].label, streaming: true };
     session.messages.push(assistantMsg);
     input.value = "";
@@ -794,10 +879,17 @@
     assistantMsg.model = a.label;
     assistantMsg.content = "";
 
-    const history = session.messages
+    const rawHistory = session.messages
       .slice(0, -1)
-      .filter(m => m.role === "user" || m.role === "assistant")
-      .map(m => ({ role: m.role, content: m.content }));
+      .filter(m => m.role === "user" || m.role === "assistant");
+    const modeHints = {
+      chat: "",
+      code: "Focus on software architecture, complete working code, and exact file-level edits.",
+      image: "You are helping analyze, critique, describe, and craft edits/prompts for the attached images.",
+      video: "You are helping analyze the attached video frame by frame, summarize, and suggest edits.",
+    };
+    const effectiveSystem = [state.routing.systemPrompt || "", modeHints[chatMode] || ""].filter(Boolean).join("\n");
+    const history = rawHistory.map(m => ({ role: m.role, content: m.content }));
 
     let url = "";
     let headers = { "Content-Type": "application/json" };
@@ -806,11 +898,23 @@
     if (a.mode === "proxy") {
       url = a.url;
       if (a.apiKey) headers["Authorization"] = `Bearer ${a.apiKey}`;
+      const oaiMessages = rawHistory.map(m => {
+        if (m.role === "user" && Array.isArray(m.media) && m.media.some(x => x.kind === "image")) {
+          const parts = [{ type: "text", text: m.content || " " }];
+          for (const md of m.media) {
+            if (md.kind === "image" && md.dataUrl) {
+              parts.push({ type: "image_url", image_url: { url: md.dataUrl } });
+            }
+          }
+          return { role: "user", content: parts };
+        }
+        return { role: m.role, content: m.content };
+      });
       bodyObj = {
         model: a.model,
         messages: [
-          ...(state.routing.systemPrompt ? [{ role: "system", content: state.routing.systemPrompt }] : []),
-          ...history
+          ...(effectiveSystem ? [{ role: "system", content: effectiveSystem }] : []),
+          ...oaiMessages
         ],
         temperature: Number(state.routing.temperature),
         max_tokens: Number(state.routing.maxTokens),
@@ -822,7 +926,7 @@
       headers["anthropic-version"] = "2023-06-01";
       bodyObj = {
         model: a.model,
-        system: state.routing.systemPrompt || undefined,
+        system: effectiveSystem || undefined,
         messages: history,
         max_tokens: Number(state.routing.maxTokens),
         temperature: Number(state.routing.temperature),
@@ -832,11 +936,18 @@
       const cleanBase = a.baseUrl.replace(/\/+$/, "");
       url = `${cleanBase}/models/${encodeURIComponent(a.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(a.apiKey)}`;
       bodyObj = {
-        contents: history.map(m => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }]
-        })),
-        systemInstruction: state.routing.systemPrompt ? { parts: [{ text: state.routing.systemPrompt }] } : undefined,
+        contents: rawHistory.map(m => {
+          const parts = [{ text: m.content || " " }];
+          if (Array.isArray(m.media)) {
+            for (const md of m.media) {
+              if (md.base64 && md.mime) {
+                parts.push({ inlineData: { mimeType: md.mime, data: md.base64 } });
+              }
+            }
+          }
+          return { role: m.role === "assistant" ? "model" : "user", parts };
+        }),
+        systemInstruction: effectiveSystem ? { parts: [{ text: effectiveSystem }] } : undefined,
         generationConfig: {
           temperature: Number(state.routing.temperature),
           maxOutputTokens: Number(state.routing.maxTokens),
@@ -845,11 +956,23 @@
     } else {
       url = `${a.baseUrl.replace(/\/+$/, "")}/chat/completions`;
       if (a.apiKey) headers["Authorization"] = `Bearer ${a.apiKey}`;
+      const oaiMessages = rawHistory.map(m => {
+        if (m.role === "user" && Array.isArray(m.media) && m.media.some(x => x.kind === "image")) {
+          const parts = [{ type: "text", text: m.content || " " }];
+          for (const md of m.media) {
+            if (md.kind === "image" && md.dataUrl) {
+              parts.push({ type: "image_url", image_url: { url: md.dataUrl } });
+            }
+          }
+          return { role: "user", content: parts };
+        }
+        return { role: m.role, content: m.content };
+      });
       bodyObj = {
         model: a.model,
         messages: [
-          ...(state.routing.systemPrompt ? [{ role: "system", content: state.routing.systemPrompt }] : []),
-          ...history
+          ...(effectiveSystem ? [{ role: "system", content: effectiveSystem }] : []),
+          ...oaiMessages
         ],
         temperature: Number(state.routing.temperature),
         max_tokens: Number(state.routing.maxTokens),
@@ -901,13 +1024,184 @@
           runAttempt(session, assistantMsg, attempts, idx + 1);
         } else {
           assistantMsg.streaming = false;
-          assistantMsg.content = `⚠️ HTTP ${status}\n${(errText || "").slice(0, 400)}`;
+          assistantMsg.content = `⚠️ HTTP ${status}\n\`\`\`json\n${(errText || "").slice(0, 600)}\n\`\`\``;
           saveState();
           setStreamingUI(false);
           renderChatMessages();
         }
       }
     });
+  }
+
+
+  // ===== v2.0.0 MULTIMODAL, ZIP & FOLDER ENGINE =====
+  const TEXT_EXTS = /\.(txt|md|json|js|mjs|cjs|ts|tsx|jsx|py|kt|kts|java|xml|html|htm|css|scss|sql|sh|bat|ps1|yml|yaml|toml|ini|env|gradle|properties|c|cpp|h|hpp|cs|go|rs|php|rb|swift|dart|csv|svg|gitignore)$/i;
+
+  function readFileAsText(file, maxChars = 28000) {
+    return new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || "").slice(0, maxChars));
+      r.onerror = () => resolve("");
+      r.readAsText(file);
+    });
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const res = String(r.result || "");
+        const comma = res.indexOf(",");
+        resolve({
+          dataUrl: res,
+          base64: comma >= 0 ? res.slice(comma + 1) : res,
+        });
+      };
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function parseZipEntries(file, maxFiles = 25, maxTotalChars = 48000) {
+    const buf = await file.arrayBuffer();
+    const view = new DataView(buf);
+    const bytes = new Uint8Array(buf);
+    // Find End of Central Directory signature (0x06054b50)
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return { tree: [], contents: "Invalid ZIP archive." };
+    const totalEntries = view.getUint16(eocd + 10, true);
+    let cdOffset = view.getUint32(eocd + 16, true);
+    const dec = new TextDecoder("utf-8");
+    const tree = [];
+    const extracted = [];
+    let totalChars = 0;
+
+    for (let i = 0; i < totalEntries && cdOffset + 46 <= bytes.length; i++) {
+      if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+      const method = view.getUint16(cdOffset + 10, true);
+      const compSize = view.getUint32(cdOffset + 20, true);
+      const nameLen = view.getUint16(cdOffset + 28, true);
+      const extraLen = view.getUint16(cdOffset + 30, true);
+      const commentLen = view.getUint16(cdOffset + 32, true);
+      const localOffset = view.getUint32(cdOffset + 42, true);
+      const name = dec.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+      cdOffset += 46 + nameLen + extraLen + commentLen;
+      if (name.endsWith("/") || name.includes("node_modules/") || name.includes(".git/")) continue;
+      tree.push(name);
+
+      if (extracted.length < maxFiles && totalChars < maxTotalChars && TEXT_EXTS.test(name) && compSize < 120000) {
+        try {
+          const lNameLen = view.getUint16(localOffset + 26, true);
+          const lExtraLen = view.getUint16(localOffset + 28, true);
+          const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+          const compSlice = bytes.subarray(dataStart, dataStart + compSize);
+          let text = "";
+          if (method === 0) {
+            text = dec.decode(compSlice);
+          } else if (method === 8 && typeof DecompressionStream !== "undefined") {
+            const ds = new DecompressionStream("deflate-raw");
+            const writer = ds.writable.getWriter();
+            writer.write(compSlice);
+            writer.close();
+            const outBuf = await new Response(ds.readable).arrayBuffer();
+            text = dec.decode(new Uint8Array(outBuf));
+          }
+          if (text) {
+            const clipped = text.slice(0, 6000);
+            extracted.push(`\n--- FILE: ${name} ---\n\`\`\`\n${clipped}\n\`\`\``);
+            totalChars += clipped.length;
+          }
+        } catch (_) {}
+      }
+    }
+    const header = `ZIP: ${file.name} (${tree.length} files)\nFiles:\n` + tree.slice(0, 120).join("\n");
+    return { tree, contents: header + (extracted.length ? "\n" + extracted.join("\n") : "") };
+  }
+
+  async function handlePickedFiles(fileList, sourceType) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+
+    if (sourceType === "folder") {
+      const tree = [];
+      const chunks = [];
+      let totalChars = 0;
+      for (const f of files) {
+        const rel = f.webkitRelativePath || f.name;
+        if (rel.includes("node_modules/") || rel.includes(".git/")) continue;
+        tree.push(rel);
+        if (chunks.length < 25 && totalChars < 48000 && TEXT_EXTS.test(f.name) && f.size < 180000) {
+          const txt = await readFileAsText(f, 6000);
+          chunks.push(`\n--- FILE: ${rel} ---\n\`\`\`\n${txt}\n\`\`\``);
+          totalChars += txt.length;
+        }
+      }
+      attachments.push({
+        kind: "folder",
+        name: `📁 ${tree[0] ? tree[0].split("/")[0] : "Folder"} (${tree.length})`,
+        content: `Project Folder (${tree.length} files)\nTree:\n${tree.slice(0, 120).join("\n")}\n${chunks.join("\n")}`,
+      });
+      renderAttachments();
+      showToast(`Loaded folder (${tree.length} files)`);
+      return;
+    }
+
+    for (const f of files) {
+      if (f.type.startsWith("image/")) {
+        if (f.size > 12 * 1024 * 1024) { showToast(`Image too large (>12MB): ${f.name}`); continue; }
+        const b64 = await readFileAsBase64(f);
+        attachments.push({
+          kind: "image",
+          name: f.name,
+          mime: f.type || "image/jpeg",
+          base64: b64.base64,
+          dataUrl: b64.dataUrl,
+        });
+      } else if (f.type.startsWith("video/")) {
+        if (f.size > 18 * 1024 * 1024) { showToast(`Video too large (>18MB for inline API): ${f.name}`); continue; }
+        const b64 = await readFileAsBase64(f);
+        attachments.push({
+          kind: "video",
+          name: f.name,
+          mime: f.type || "video/mp4",
+          base64: b64.base64,
+          dataUrl: b64.dataUrl,
+        });
+      } else if (/\.zip$/i.test(f.name) || f.type === "application/zip") {
+        showToast(`Extracting ${f.name}...`);
+        const zip = await parseZipEntries(f);
+        attachments.push({
+          kind: "zip",
+          name: `🗜️ ${f.name} (${zip.tree.length})`,
+          content: zip.contents,
+        });
+      } else if (TEXT_EXTS.test(f.name) || f.type.startsWith("text/") || f.type === "application/json") {
+        const txt = await readFileAsText(f, 24000);
+        attachments.push({ kind: "text", name: f.name, content: txt });
+      } else {
+        // Fallback: binary note or PDF inline for Gemini
+        if (f.type === "application/pdf" && f.size <= 12 * 1024 * 1024) {
+          const b64 = await readFileAsBase64(f);
+          attachments.push({
+            kind: "pdf",
+            name: f.name,
+            mime: "application/pdf",
+            base64: b64.base64,
+            dataUrl: b64.dataUrl,
+          });
+        } else {
+          attachments.push({
+            kind: "text",
+            name: f.name,
+            content: `[Binary file attached: ${f.name}, type=${f.type || "unknown"}, size=${f.size} bytes]`,
+          });
+        }
+      }
+    }
+    renderAttachments();
   }
 
   function renderAttachments() {
@@ -918,9 +1212,13 @@
       return;
     }
     bar.hidden = false;
-    bar.innerHTML = attachments.map((a, i) => `
-      <span class="attach-chip">${escapeHtml(a.name)} <button type="button" data-rm="${i}">×</button></span>
-    `).join("");
+    bar.innerHTML = attachments.map((a, i) => {
+      if (a.kind === "image" && a.dataUrl) {
+        return `<span class="attach-chip"><img class="attach-thumb" src="${a.dataUrl}" alt="" /> ${escapeHtml(a.name.slice(0,18))} <button type="button" data-rm="${i}">×</button></span>`;
+      }
+      const ico = a.kind === "video" ? "🎬 " : a.kind === "pdf" ? "📄 " : "";
+      return `<span class="attach-chip">${ico}${escapeHtml(a.name.slice(0,26))} <button type="button" data-rm="${i}">×</button></span>`;
+    }).join("");
     bar.querySelectorAll("[data-rm]").forEach(b => {
       b.addEventListener("click", () => {
         attachments.splice(Number(b.dataset.rm), 1);
@@ -984,7 +1282,7 @@
 
   // ===== BACK BUTTON SUPPORT (Android) =====
   window.__mixHandleBack = () => {
-    for (const id of ["providerModal", "customProviderModal", "sessionsModal"]) {
+    for (const id of ["providerModal", "customProviderModal", "sessionsModal", "attachModal"]) {
       const m = document.getElementById(id);
       if (!m.hidden) { m.hidden = true; return true; }
     }
@@ -1013,6 +1311,10 @@
       btn.classList.add("active");
       renderProviders();
     });
+  });
+
+  document.querySelectorAll("#quickFreeProviders [data-quick]").forEach(btn => {
+    btn.addEventListener("click", () => openProviderModal(btn.dataset.quick));
   });
 
   // Provider modal buttons
@@ -1064,12 +1366,31 @@
     if (!state.routing.defaultModel && model && (keys.length || getProvider(editingProviderId)?.local)) {
       state.routing.defaultModel = `${editingProviderId}/${model}`;
     }
+    const savedPid = editingProviderId;
     saveState();
     document.getElementById("providerModal").hidden = true;
     updateModeBadge();
     renderProviders();
     renderChatHeader();
     showToast(t("saved"));
+    if (baseUrl && (keys.length > 0 || getProvider(savedPid)?.local)) {
+      fetchProviderModels(savedPid, baseUrl, keys[0] || "").then((res) => {
+        if (res.ok && res.models && res.models.length > 0) {
+          if (!state.providersConfig[savedPid]) state.providersConfig[savedPid] = {};
+          state.providersConfig[savedPid].cachedModels = res.models;
+          if (!state.providersConfig[savedPid].model || !res.models.includes(state.providersConfig[savedPid].model)) {
+            state.providersConfig[savedPid].model = res.models[0];
+          }
+          if (!state.routing.defaultModel || state.routing.defaultModel.startsWith(savedPid + "/")) {
+            state.routing.defaultModel = `${savedPid}/${state.providersConfig[savedPid].model}`;
+          }
+          saveState();
+          renderModelsView();
+          renderChatHeader();
+          showToast(`${res.models.length} models loaded`);
+        }
+      });
+    }
   });
   document.getElementById("pmDeleteBtn").addEventListener("click", () => {
     if (!editingProviderId) return;
@@ -1151,18 +1472,37 @@
   });
   document.getElementById("chatModelPill").addEventListener("click", () => switchView("models"));
   document.getElementById("attachBtn").addEventListener("click", () => {
-    document.getElementById("fileAttachInput").click();
+    document.getElementById("attachModal").hidden = false;
   });
-  document.getElementById("fileAttachInput").addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      attachments.push({ name: file.name, content: String(reader.result || "").slice(0, 24000) });
-      renderAttachments();
-    };
-    reader.readAsText(file);
+  document.getElementById("amClose").addEventListener("click", () => {
+    document.getElementById("attachModal").hidden = true;
+  });
+  const closeAm = () => { document.getElementById("attachModal").hidden = true; };
+  document.getElementById("pickImageBtn").addEventListener("click", () => { closeAm(); document.getElementById("fileAttachImage").click(); });
+  document.getElementById("pickVideoBtn").addEventListener("click", () => { closeAm(); document.getElementById("fileAttachVideo").click(); });
+  document.getElementById("pickZipBtn").addEventListener("click", () => { closeAm(); document.getElementById("fileAttachZip").click(); });
+  document.getElementById("pickFolderBtn").addEventListener("click", () => { closeAm(); document.getElementById("fileAttachFolder").click(); });
+  document.getElementById("pickAnyBtn").addEventListener("click", () => { closeAm(); document.getElementById("fileAttachAny").click(); });
+
+  ["fileAttachImage", "fileAttachVideo", "fileAttachZip", "fileAttachAny"].forEach(id => {
+    document.getElementById(id).addEventListener("change", (e) => {
+      handlePickedFiles(e.target.files, "files");
+      e.target.value = "";
+    });
+  });
+  document.getElementById("fileAttachFolder").addEventListener("change", (e) => {
+    handlePickedFiles(e.target.files, "folder");
     e.target.value = "";
+  });
+
+  document.querySelectorAll("#chatModesBar .mode-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      chatMode = btn.dataset.mode;
+      document.querySelectorAll("#chatModesBar .mode-tab").forEach(b => b.classList.toggle("active", b === btn));
+      if (chatMode === "image") document.getElementById("fileAttachImage").click();
+      else if (chatMode === "video") document.getElementById("fileAttachVideo").click();
+      else if (chatMode === "code") document.getElementById("attachModal").hidden = false;
+    });
   });
 
   // Server view events

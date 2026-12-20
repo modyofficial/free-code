@@ -15,7 +15,7 @@
         <img class="brand-logo" src="mix-logo.png" alt="Mix Free Code" />
         <div class="brand-meta">
           <div class="brand-name">Mix Free Code</div>
-          <div class="brand-sub" id="statusSub">v1.0.0 · 61 providers</div>
+          <div class="brand-sub" id="statusSub">v2.0.0 · 61 providers</div>
         </div>
       </div>
       <div class="topbar-actions">
@@ -29,6 +29,21 @@
 
       <!-- VIEW 1: PROVIDERS -->
       <section id="view-providers" class="view active">
+        <div class="panel-card" style="padding:11px 12px;margin-bottom:10px;border-color:rgba(16,185,129,0.35);background:rgba(16,185,129,0.06);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <strong style="font-size:12.5px;color:#6ee7b7;" data-i18n="direct_banner_title">⚡ اتصال مباشر (بدون لابتوب أو سيرفر)</strong>
+          </div>
+          <p class="tiny-muted" style="margin-bottom:8px;" data-i18n="direct_banner_desc">اضغط على أي مزوّد مجاني وحط مفتاح API بتاعه — التطبيق بيتكلم مع سيرفرات المطورين مباشرة:</p>
+          <div class="filter-tabs" style="margin-bottom:0;padding-bottom:0;" id="quickFreeProviders">
+            <button type="button" class="filter-btn" data-quick="nvidia_nim">NVIDIA NIM</button>
+            <button type="button" class="filter-btn" data-quick="groq">Groq</button>
+            <button type="button" class="filter-btn" data-quick="gemini">Gemini</button>
+            <button type="button" class="filter-btn" data-quick="open_router">OpenRouter</button>
+            <button type="button" class="filter-btn" data-quick="deepseek">DeepSeek</button>
+            <button type="button" class="filter-btn" data-quick="cerebras">Cerebras</button>
+          </div>
+        </div>
+
         <div class="stats-strip">
           <div class="stat-chip">
             <span class="stat-dot green"></span>
@@ -128,11 +143,22 @@
 
         <div id="chatMessages" class="chat-messages"></div>
 
+        <div class="chat-modes-bar" id="chatModesBar">
+          <button type="button" class="mode-tab active" data-mode="chat">💬 شات</button>
+          <button type="button" class="mode-tab" data-mode="code">💻 كود ومجلد</button>
+          <button type="button" class="mode-tab" data-mode="image">🖼️ صور</button>
+          <button type="button" class="mode-tab" data-mode="video">🎬 فيديو</button>
+        </div>
+
         <div id="chatAttachmentBar" class="attachment-bar" hidden></div>
 
         <div class="chat-composer">
-          <input id="fileAttachInput" type="file" accept=".txt,.md,.js,.ts,.py,.kt,.java,.html,.css,.json,.xml,.yml,.yaml,.sh,.sql,.c,.cpp,.h,.rs,.go,.csv" hidden />
-          <button id="attachBtn" class="composer-icon" type="button" title="Attach code file">
+          <input id="fileAttachAny" type="file" accept="*/*" multiple hidden />
+          <input id="fileAttachImage" type="file" accept="image/*" multiple hidden />
+          <input id="fileAttachVideo" type="file" accept="video/*" hidden />
+          <input id="fileAttachZip" type="file" accept=".zip,application/zip" hidden />
+          <input id="fileAttachFolder" type="file" webkitdirectory directory multiple hidden />
+          <button id="attachBtn" class="composer-icon" type="button" title="Attach">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
           </button>
           <textarea id="chatInput" rows="1" data-i18n-placeholder="chat_placeholder" placeholder="اكتب رسالتك أو الكود..."></textarea>
@@ -146,7 +172,8 @@
       <!-- VIEW 4: PROXY SERVER -->
       <section id="view-server" class="view" hidden>
         <div class="panel-card">
-          <h2 class="panel-title" data-i18n="proxy_title">وضع سيرفر FCC (Proxy Mode)</h2>
+          <div class="status-box ok" style="margin-bottom:10px;" data-i18n="proxy_optional_note">✓ الوضع المباشر (Direct) شغّال افتراضياً — مش محتاج تفتح أي سيرفر على اللابتوب! الإعدادات تحت اختيارية فقط لو عايز تربط بسيرفر كمبيوتر.</div>
+          <h2 class="panel-title" data-i18n="proxy_title">وضع سيرفر FCC الاختياري (Proxy Mode)</h2>
           <p class="panel-desc" data-i18n="proxy_desc">اربط التطبيق بسيرفر Mix Free Code / Free Claude Code الشغال على الكمبيوتر أو VPS للتحكم الكامل واستخدام كل الـ61 مزود عن بُعد.</p>
 
           <div class="toggle-row">
@@ -189,7 +216,7 @@
         <div class="panel-card hero-about">
           <img src="mix-logo.png" alt="Mix" class="about-logo" />
           <h2>Mix Free Code</h2>
-          <p class="tiny-muted">v1.0.0 · Android Standalone Edition</p>
+          <p class="tiny-muted">v2.0.0 · Android Multimodal Edition</p>
           <p class="about-desc" data-i18n="about_desc">نسخة تطبيق أندرويد كاملة من Free Claude Code بهوية Mix — تدعم الـ61 مزوّد AI بنفس السيرفرات، مفاتيح متعددة مع Fallback تلقائي، وشات برمجي مباشر بدون قيود CORS.</p>
           <div class="credit-row">
             <span>Developed &amp; Branded by </span>
@@ -331,6 +358,45 @@
       <div class="modal-body">
         <button id="smNewBtn" class="btn-primary full-w" type="button" style="margin-bottom:12px">+ <span data-i18n="new_session">جلسة جديدة</span></button>
         <div id="sessionsList" class="sessions-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Attach Menu Modal -->
+  <div id="attachModal" class="modal-backdrop" hidden>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>إرفاق ملفات أو مجلد</h3>
+        <button id="amClose" class="close-btn" type="button">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="attach-grid">
+          <button type="button" class="attach-tile" id="pickImageBtn">
+            <span class="at-ico">🖼️</span>
+            <strong>صور</strong>
+            <span class="tiny-muted">JPG / PNG / WebP</span>
+          </button>
+          <button type="button" class="attach-tile" id="pickVideoBtn">
+            <span class="at-ico">🎬</span>
+            <strong>فيديو</strong>
+            <span class="tiny-muted">MP4 / WebM</span>
+          </button>
+          <button type="button" class="attach-tile" id="pickZipBtn">
+            <span class="at-ico">🗜️</span>
+            <strong>ملف ZIP</strong>
+            <span class="tiny-muted">فك وقراءة تلقائي</span>
+          </button>
+          <button type="button" class="attach-tile" id="pickFolderBtn">
+            <span class="at-ico">📁</span>
+            <strong>مجلد مشروع</strong>
+            <span class="tiny-muted">قراءة ملفات الفولدر</span>
+          </button>
+          <button type="button" class="attach-tile attach-wide" id="pickAnyBtn">
+            <span class="at-ico">📎</span>
+            <strong>أي ملف</strong>
+            <span class="tiny-muted">PDF، كود، JSON، نصوص، ملفات متعددة</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

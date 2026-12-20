@@ -44,8 +44,8 @@ class MainActivity : AppCompatActivity() {
 
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(180, TimeUnit.SECONDS)
-        .writeTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(240, TimeUnit.SECONDS)
+        .writeTimeout(120, TimeUnit.SECONDS)
         .followRedirects(true)
         .build()
 
@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity() {
             loadWithOverviewMode = true
             textZoom = 100
             mediaPlaybackRequiresUserGesture = false
-            userAgentString = "$userAgentString MixFreeCode/1.0.0"
+            userAgentString = "$userAgentString MixFreeCode/2.0.0"
         }
 
         webView.addJavascriptInterface(MixBridge(this), "MixBridge")
@@ -133,11 +133,20 @@ class MainActivity : AppCompatActivity() {
                 filePathCallback?.onReceiveValue(null)
                 filePathCallback = callback
                 return try {
-                    val intent = params?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                    val acceptTypes = params?.acceptTypes?.filter { !it.isNullOrBlank() } ?: emptyList()
+                    val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        if (acceptTypes.size == 1) {
+                            type = acceptTypes[0]
+                        } else {
+                            type = "*/*"
+                            if (acceptTypes.isNotEmpty()) {
+                                putExtra(Intent.EXTRA_MIME_TYPES, acceptTypes.toTypedArray())
+                            }
+                        }
                     }
-                    fileChooserLauncher.launch(intent)
+                    fileChooserLauncher.launch(Intent.createChooser(intent, "Mix Free Code"))
                     true
                 } catch (_: Exception) {
                     filePathCallback = null
@@ -179,7 +188,7 @@ class MainActivity : AppCompatActivity() {
         private val prefs = context.getSharedPreferences("mix_free_code_prefs", Context.MODE_PRIVATE)
 
         @JavascriptInterface
-        fun getAppVersion(): String = "1.0.0"
+        fun getAppVersion(): String = "2.0.0"
 
         @JavascriptInterface
         fun savePref(key: String, value: String) {
