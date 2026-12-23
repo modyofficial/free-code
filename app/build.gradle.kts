@@ -11,9 +11,9 @@ android {
         applicationId = "com.mix.freecode"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "2.1.0"
-        setProperty("archivesBaseName", "Mix-Free-Code-v2.1.0")
+        versionCode = 1
+        versionName = "1.0.0"
+        setProperty("archivesBaseName", "Mix-Free-Code-v1.0.0")
     }
 
     buildTypes {

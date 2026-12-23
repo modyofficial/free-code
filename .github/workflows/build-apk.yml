@@ -40,11 +40,11 @@ jobs:
       - name: Verify APK output
         run: |
           ls -lh app/build/outputs/apk/debug/
-          cp app/build/outputs/apk/debug/*.apk Mix-Free-Code-v2.1.0.apk
+          cp app/build/outputs/apk/debug/*.apk Mix-Free-Code-v1.0.1.apk
 
       - name: Upload Mix Free Code APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Mix-Free-Code-APK
-          path: Mix-Free-Code-v2.1.0.apk
+          path: Mix-Free-Code-v1.0.1.apk
           retention-days: 30

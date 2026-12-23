@@ -272,7 +272,7 @@ window.MIX_PROVIDERS = [
     "baseUrl": "https://generativelanguage.googleapis.com/v1beta/",
     "local": false,
     "apiFormat": "gemini",
-    "defaultModel": "gemini-3.5-flash-lite",
+    "defaultModel": "gemini-2.5-flash",
     "credentialEnv": "GEMINI_API_KEY"
   },
   {
